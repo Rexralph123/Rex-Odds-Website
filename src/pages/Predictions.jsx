@@ -1,16 +1,33 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Flame, TrendingUp, Sparkles } from "lucide-react";
+import { Flame, TrendingUp, Sparkles, CheckCircle2 } from "lucide-react";
 
 import { usePredictions } from "../context/PredictionContext";
 import { useBookingCodes } from "../context/BookingCodeContext";
+import { supabase } from "../lib/AdminsupabaseClient";
 
 import Badge from "../components/Badge";
 import PredictionCard from "../components/PredictionCard";
 import BookingCodesCard from "../components/BookingCodesCard";
 import H2HDailyRecord from "../components/H2HDailyRecord";
+import StreakBadges from "../components/Streakbadges";
 
 import { CONFIG } from "../config";
 import { formatNaira } from "../utils/formatNaira";
+import { computeStreak } from "../utils/Computestreak";
+
+// Reads the result from whichever field your prediction uses and
+// normalises it to WON / LOST / VOID, or "" if still pending.
+function getResult(p) {
+  const raw = String(p?.result ?? p?.status ?? p?.outcome ?? "")
+    .trim()
+    .toUpperCase();
+
+  if (["WON", "WIN", "W"].includes(raw)) return "WON";
+  if (["LOST", "LOSS", "LOSE", "L"].includes(raw)) return "LOST";
+  if (["VOID", "VOIDED", "CANCELLED", "CANCELED"].includes(raw)) return "VOID";
+  return "";
+}
 
 export default function Predictions() {
   const navigate = useNavigate();
@@ -19,6 +36,10 @@ export default function Predictions() {
 
   const predictions = Array.isArray(contextPredictions) ? contextPredictions : [];
   const codes = Array.isArray(contextCodes) ? contextCodes : [];
+
+  // Split single-game picks: still pending vs already settled
+  const pendingPicks = predictions.filter((p) => getResult(p) === "");
+  const settledPicks = predictions.filter((p) => getResult(p) !== "");
 
   // Stats + results now come from booking codes, since that's the table
   // actually being kept up to date via the admin dashboard.
@@ -37,6 +58,31 @@ export default function Predictions() {
   const wins = results.filter((r) => r.result === "WON").length;
   const decided = results.filter((r) => r.result === "WON" || r.result === "LOST").length;
   const winRate = decided ? Math.round((wins / decided) * 100) : 0;
+
+  // Recent form (W/L streak) — pulled from results_log so it survives
+  // codes/predictions being deleted from the admin dashboard.
+  const [streak, setStreak] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchStreak = async () => {
+      const { data, error } = await supabase
+        .from("results_log")
+        .select("result, created_at")
+        .order("created_at", { ascending: false })
+        .limit(8);
+
+      if (!error && data && !cancelled) {
+        setStreak(computeStreak(data));
+      }
+    };
+
+    fetchStreak();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <div className="max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-20">
@@ -61,6 +107,15 @@ export default function Predictions() {
             Hand-picked selections across today's fixtures, with analysis behind
             every slip. New picks are posted daily before 10am.
           </p>
+
+          {streak.length > 0 && (
+            <div className="flex items-center gap-3 mt-4">
+              <span className="text-[10px] uppercase tracking-widest text-[#7C8F85]">
+                Recent Form
+              </span>
+              <StreakBadges streak={streak} />
+            </div>
+          )}
         </div>
 
         <div className="flex gap-6 sm:gap-8 shrink-0">
@@ -106,27 +161,60 @@ export default function Predictions() {
         </p>
       </div>
 
-      {/* PICKS */}
+      {/* PENDING PICKS */}
       <div className="flex items-center gap-2 mb-6">
         <Flame size={18} className="text-[#1FDB77]" />
         <p className="font-display text-2xl text-white tracking-wide">
           TODAY'S PICKS
         </p>
+        {pendingPicks.length > 0 && (
+          <span className="ml-1 text-[10px] font-mono uppercase tracking-widest text-[#7C8F85]">
+            {pendingPicks.length} pending
+          </span>
+        )}
       </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-16">
-        {predictions.map((p) => (
+        {pendingPicks.map((p) => (
           <PredictionCard key={p.id} p={p} locked={false} />
         ))}
 
-        {predictions.length === 0 && (
+        {pendingPicks.length === 0 && (
           <div className="col-span-full text-center border border-dashed border-[#1B211C] rounded-sm py-14">
             <p className="text-[#7C8F85] text-sm">
-              No picks yet — check back before 10am.
+              {settledPicks.length > 0
+                ? "All of today's picks have been settled — see them below."
+                : "No picks yet — check back before 10am."}
             </p>
           </div>
         )}
       </div>
+
+      {/* SETTLED PICKS */}
+      {settledPicks.length > 0 && (
+        <>
+          <div className="flex items-center gap-2 mb-6">
+            <CheckCircle2 size={18} className="text-[#1FDB77]" />
+            <p className="font-display text-2xl text-white tracking-wide">
+              SETTLED PICKS
+            </p>
+            <span className="ml-1 text-[10px] font-mono uppercase tracking-widest text-[#7C8F85]">
+              {settledPicks.length} settled
+            </span>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-16">
+            {settledPicks.map((p) => (
+              <div key={p.id} className="flex flex-col gap-2">
+                <div className="flex justify-end">
+                  <Badge result={getResult(p)} />
+                </div>
+                <PredictionCard p={p} locked={false} />
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       {/* RESULTS */}
       <div className="flex items-center gap-2 mb-6">

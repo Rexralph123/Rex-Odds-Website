@@ -6,9 +6,13 @@ function CopyButton({ text }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch (e) {
+      console.error("Copy failed:", e);
+    }
   };
 
   return (
@@ -22,11 +26,24 @@ function CopyButton({ text }) {
   );
 }
 
-const TYPE_LABEL = { "2odds": "2 ODDS", "5odds": "5 ODDS" };
+// "3odds" / "10 odds" / "10" -> "3 ODDS" / "10 ODDS"; anything else is shown uppercased
+function typeLabel(type) {
+  const raw = String(type ?? "").trim();
+  const match = raw.match(/^(\d+)\s*odds?$/i) || raw.match(/^(\d+)$/);
+  return match ? `${match[1]} ODDS` : raw.toUpperCase();
+}
+
+// Sort by odds count (smallest first), non-numeric types last
+function oddsCount(type) {
+  const m = String(type ?? "").match(/\d+/);
+  return m ? parseInt(m[0], 10) : Infinity;
+}
 
 export default function BookingCodesCard() {
   const { codes, loading } = useBookingCodes();
-  const activeCodes = codes.filter((c) => c.active);
+  const activeCodes = codes
+    .filter((c) => c.active)
+    .sort((a, b) => oddsCount(a.type) - oddsCount(b.type));
 
   if (loading || activeCodes.length === 0) return null;
 
@@ -43,7 +60,7 @@ export default function BookingCodesCard() {
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <span className="bg-[#173B2A] text-[#3FE08C] text-[9px] font-mono uppercase tracking-widest px-1.5 py-0.5 rounded-sm border border-[#2A6B49]">
-                  {TYPE_LABEL[c.type] || c.type}
+                  {typeLabel(c.type)}
                 </span>
                 <p className="text-[10px] uppercase tracking-widest text-[#5C6E65] font-mono">{c.bookmaker}</p>
               </div>

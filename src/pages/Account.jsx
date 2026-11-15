@@ -7,13 +7,17 @@ import { Crown } from "lucide-react";
 
 export default function Account() {
   const navigate = useNavigate();
-  const { user, subscription, isActive } = useAuth();
+  const { user, loading, subscription, isActive } = useAuth();
 
   useEffect(() => {
-    if (!user) navigate("/login");
-  }, [user, navigate]);
+    if (!loading && !user) navigate("/login");
+  }, [user, loading, navigate]);
 
-  if (!user) return null;
+  if (loading || !user) return null;
+
+  const expiryText = subscription?.expiry
+    ? new Date(subscription.expiry).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })
+    : "";
 
   return (
     <div className="max-w-lg mx-auto px-5 py-16 sm:py-24">
@@ -28,13 +32,15 @@ export default function Account() {
         {isActive ? (
           <>
             <div className="flex items-center gap-2 mb-2"><Crown size={16} className="text-[#1FDB77]" /><span className="text-[#1FDB77] font-medium">Active — {CONFIG.PLAN_NAME}</span></div>
-            <p className="text-sm text-[#7C8F85]">Renews / expires {subscription.expiry}</p>
+            <p className="text-sm text-[#7C8F85]">Expires {expiryText}</p>
           </>
         ) : (
           <>
-            <p className="text-sm text-[#93A69B] mb-4">No active subscription.</p>
+            <p className="text-sm text-[#93A69B] mb-4">
+              {subscription?.status === "expired" ? `Your subscription expired on ${expiryText}.` : "No active subscription."}
+            </p>
             <button onClick={() => navigate("/premium")} className="bg-[#1FDB77] text-[#08130D] font-semibold uppercase text-sm tracking-wide px-5 py-2.5 rounded-sm hover:bg-[#3FE68B] transition-colors">
-              Get Premium
+              {subscription?.status === "expired" ? "Renew Premium" : "Get Premium"}
             </button>
           </>
         )}

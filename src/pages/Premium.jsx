@@ -1,3 +1,6 @@
+console.log('Paystack key loaded:', !!import.meta.env.VITE_PAYSTACK_PUBLIC_KEY);
+console.log('Paystack script loaded:', typeof window.PaystackPop !== 'undefined');
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, ChevronDown } from "lucide-react";
@@ -11,9 +14,10 @@ import { formatNaira } from "../utils/formatNaira";
 
 export default function Premium() {
   const navigate = useNavigate();
-  const { user, isActive, subscribe } = useAuth();
+  const { user, isActive, subscription, subscribe } = useAuth();
   const [openFaq, setOpenFaq] = useState(null);
   const [paying, setPaying] = useState(false);
+  const [error, setError] = useState("");
 
   const faqs = [
     ["What do I get with Premium?", "Full access to every 2 Odds and 5 Odds selection we post, each with short match analysis, plus your prediction history."],
@@ -21,11 +25,18 @@ export default function Premium() {
     ["Is there a guaranteed win?", "No. No prediction service can guarantee results. We publish our reasoning and full track record so you can judge for yourself, and we never claim a 'sure win'."],
   ];
 
-  const handleSubscribe = () => {
+  const handleSubscribe = async () => {
     if (!user) { navigate("/login"); return; }
+    setError("");
     setPaying(true);
-    setTimeout(() => { subscribe(); setPaying(false); }, 900);
+    const res = await subscribe();
+    setPaying(false);
+    if (res?.error) setError(res.error);
   };
+
+  const expiryText = subscription?.expiry
+    ? new Date(subscription.expiry).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })
+    : "";
 
   return (
     <div className="max-w-4xl mx-auto px-5 sm:px-8 py-14 sm:py-20">
@@ -39,7 +50,7 @@ export default function Premium() {
           <p className="text-center font-display text-xl text-[#1FDB77] tracking-widest mb-4">PREMIUM</p>
           <div className="text-center mb-6">
             <span className="font-mono text-5xl text-white">{formatNaira(CONFIG.PREMIUM_PRICE_NGN)}</span>
-            <p className="text-[11px] uppercase tracking-widest text-[#7C8F85] mt-1">/ Month</p>
+            <p className="text-[11px] uppercase tracking-widest text-[#7C8F85] mt-1">/ 30 Days</p>
           </div>
           <ul className="space-y-3 mb-7">
             {["Daily football predictions", "2 Odds selections", "5 Odds selections", "Match analysis", "Premium selections", "Prediction history", "Daily updates"].map((f) => (
@@ -48,9 +59,14 @@ export default function Premium() {
               </li>
             ))}
           </ul>
+
+          {error && (
+            <p className="text-sm text-red-400 border border-red-400/30 bg-red-400/5 rounded-sm px-3 py-2 mb-4">{error}</p>
+          )}
+
           {isActive ? (
             <div className="w-full text-center bg-[#173B2A] text-[#3FE08C] border border-[#2A6B49] font-semibold uppercase text-sm tracking-wide py-3.5 rounded-sm">
-              You're Subscribed
+              Premium active until {expiryText}
             </div>
           ) : (
             <button
@@ -58,10 +74,10 @@ export default function Premium() {
               disabled={paying}
               className="w-full bg-[#1FDB77] text-[#08130D] font-semibold uppercase text-sm tracking-wide py-3.5 rounded-sm hover:bg-[#3FE68B] transition-colors disabled:opacity-60"
             >
-              {paying ? "Redirecting to Paystack…" : "Subscribe Now"}
+              {paying ? "Processing payment…" : subscription?.status === "expired" ? "Renew Premium" : "Subscribe Now"}
             </button>
           )}
-          <p className="text-center text-[11px] text-[#5C6E65] mt-4">Introductory price — pricing may change as the platform grows.</p>
+          <p className="text-center text-[11px] text-[#5C6E65] mt-4">Introductory price — pricing may change as the platform grows. Payments are processed securely by Paystack.</p>
         </VerdictSlip>
       </div>
 
