@@ -14,6 +14,7 @@ import { AuthProvider as AdminAuthProvider } from "./admin/AdminAuthContext.jsx"
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import RequireSubscriber from "./components/RequireSubscriber";
+import AgeGate from "./components/AgeGate";
 
 import Home from "./pages/Home.jsx";
 import Predictions from "./pages/Predictions";
@@ -21,6 +22,7 @@ import Premium from "./pages/Premium";
 import AuthPage from "./pages/AuthPage";
 import Account from "./pages/Account";
 import Members from "./pages/Members";
+import ResponsibleGambling from "./pages/ResponsibleGambling";
 
 import AdminDashboard from "./admin/AdminDashboard";
 import AdminLogin from "./admin/AdminLogin";
@@ -37,6 +39,9 @@ export default function App() {
           <AdminAuthProvider>
             <BrowserRouter>
               <div className="min-h-screen bg-[#0A0D0B] text-[#E9F0EC] font-sans">
+
+                {/* 18+ confirmation — shows once per browser */}
+                <AgeGate />
 
                 <Navbar />
 
@@ -66,6 +71,11 @@ export default function App() {
                   <Route
                     path="/account"
                     element={<Account />}
+                  />
+
+                  <Route
+                    path="/responsible-gambling"
+                    element={<ResponsibleGambling />}
                   />
 
                   {/* Subscribers only: slips + notifications */}

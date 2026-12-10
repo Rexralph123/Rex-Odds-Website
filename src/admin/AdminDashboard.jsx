@@ -31,6 +31,29 @@ function codeTypeLabel(type) {
 
 const QUICK_PICKS = [2, 3, 5, 10];
 
+// Bookmakers the admin can choose from. Add or remove names here.
+const BOOKMAKERS = [
+  "Bet9ja",
+  "SportyBet",
+  "1xBet",
+  "BetKing",
+  "Betway",
+  "NairaBet",
+  "MSport",
+  "Bangbet",
+  "BetLion",
+  "Betwinner",
+  "Melbet",
+  "22Bet",
+  "Paripesa",
+  "Surebet247",
+  "LivescoreBet",
+  "Wazobet",
+  "Accessbet",
+  "Parimatch",
+  "Merrybet",
+];
+
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -227,6 +250,11 @@ export default function AdminDashboard() {
       return;
     }
 
+    if (!codeForm.bookmaker) {
+      setCodeError("Select a bookmaker.");
+      return;
+    }
+
     setSavingCode(true);
     setCodeError("");
 
@@ -259,6 +287,13 @@ export default function AdminDashboard() {
     const { error } = await removeCode(id);
     if (error) setCodeError(error.message || "Failed to delete booking code.");
   };
+
+  // Dropdown options: the fixed list, plus an old code's existing bookmaker
+  // if it isn't in the list (so editing old codes never loses the name).
+  const bookmakerOptions =
+    codeForm?.bookmaker && !BOOKMAKERS.includes(codeForm.bookmaker)
+      ? [...BOOKMAKERS, codeForm.bookmaker]
+      : BOOKMAKERS;
 
   const TABS = [
     ["predictions", "Predictions"],
@@ -406,9 +441,17 @@ export default function AdminDashboard() {
               </div>
               <div>
                 <label className="text-xs uppercase tracking-widest text-[#7C8F85] mb-1.5 block">Bookmaker</label>
-                <input value={codeForm.bookmaker} onChange={(e) => setCodeForm({ ...codeForm, bookmaker: e.target.value })} required
-                  placeholder="e.g. SportyBet"
-                  className="w-full bg-[#121713] border border-[#2E3A34] rounded-sm px-3 py-2 text-white text-sm focus:outline-none focus:border-[#1FDB77]" />
+                <select
+                  value={codeForm.bookmaker}
+                  onChange={(e) => setCodeForm({ ...codeForm, bookmaker: e.target.value })}
+                  required
+                  className="w-full bg-[#121713] border border-[#2E3A34] rounded-sm px-3 py-2 text-white text-sm focus:outline-none focus:border-[#1FDB77]"
+                >
+                  <option value="" disabled>Select bookmaker</option>
+                  {bookmakerOptions.map((b) => (
+                    <option key={b} value={b}>{b}</option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="text-xs uppercase tracking-widest text-[#7C8F85] mb-1.5 block">Code</label>

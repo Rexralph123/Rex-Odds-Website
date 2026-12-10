@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Copy, Check } from "lucide-react";
 import { useBookingCodes } from "../context/BookingCodeContext";
+import PostedMeta from "./PostedMeta";
 
 function CopyButton({ text }) {
   const [copied, setCopied] = useState(false);
@@ -18,7 +19,7 @@ function CopyButton({ text }) {
   return (
     <button
       onClick={handleCopy}
-      className="flex items-center gap-1.5 bg-[#173B2A] text-[#3FE08C] text-xs font-mono uppercase tracking-widest px-3 py-2 rounded-sm border border-[#2A6B49] hover:bg-[#1FDB77] hover:text-[#08130D] transition-colors"
+      className="flex items-center gap-1.5 bg-[#173B2A] text-[#3FE08C] text-xs font-mono uppercase tracking-widest px-3 py-2 rounded-sm border border-[#2A6B49] hover:bg-[#1FDB77] hover:text-[#08130D] transition-colors shrink-0"
     >
       {copied ? <Check size={13} /> : <Copy size={13} />}
       {copied ? "Copied" : "Copy"}
@@ -41,7 +42,7 @@ function oddsCount(type) {
 
 export default function BookingCodesCard() {
   const { codes, loading } = useBookingCodes();
-  const activeCodes = codes
+  const activeCodes = (Array.isArray(codes) ? codes : [])
     .filter((c) => c.active)
     .sort((a, b) => oddsCount(a.type) - oddsCount(b.type));
 
@@ -58,6 +59,13 @@ export default function BookingCodesCard() {
         {activeCodes.map((c) => (
           <div key={c.id} className="flex items-center justify-between px-5 py-4 gap-4">
             <div>
+              {/* NEW badge (first 4 hours) + posting time */}
+              {c.created_at && (
+                <div className="mb-2">
+                  <PostedMeta createdAt={c.created_at} hours={4} />
+                </div>
+              )}
+
               <div className="flex items-center gap-2 mb-1">
                 <span className="bg-[#173B2A] text-[#3FE08C] text-[9px] font-mono uppercase tracking-widest px-1.5 py-0.5 rounded-sm border border-[#2A6B49]">
                   {typeLabel(c.type)}

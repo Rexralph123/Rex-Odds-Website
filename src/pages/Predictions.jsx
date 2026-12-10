@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Flame, TrendingUp, Sparkles, CheckCircle2 } from "lucide-react";
+import { Flame, TrendingUp, Sparkles, CheckCircle2, ChevronDown, ChevronUp } from "lucide-react";
 
 import { usePredictions } from "../context/PredictionContext";
 import { useBookingCodes } from "../context/BookingCodeContext";
@@ -11,10 +11,17 @@ import PredictionCard from "../components/PredictionCard";
 import BookingCodesCard from "../components/BookingCodesCard";
 import H2HDailyRecord from "../components/H2HDailyRecord";
 import StreakBadges from "../components/Streakbadges";
+import GetNotifiedForm from "../components/GetNotifiedForm";
 
 import { CONFIG } from "../config";
 import { formatNaira } from "../utils/formatNaira";
 import { computeStreak } from "../utils/Computestreak";
+
+// How many items show first, and how many more each "Show more" click adds
+const SETTLED_INITIAL = 6;
+const SETTLED_STEP = 6;
+const RESULTS_INITIAL = 5;
+const RESULTS_STEP = 10;
 
 // Reads the result from whichever field your prediction uses and
 // normalises it to WON / LOST / VOID, or "" if still pending.
@@ -27,6 +34,44 @@ function getResult(p) {
   if (["LOST", "LOSS", "LOSE", "L"].includes(raw)) return "LOST";
   if (["VOID", "VOIDED", "CANCELLED", "CANCELED"].includes(raw)) return "VOID";
   return "";
+}
+
+// "16odds" / "5 odds" / "2" -> "16 Odds" / "5 Odds" / "2 Odds"; anything else shown as-is
+function typeLabel(type) {
+  const raw = String(type ?? "").trim();
+  const match = raw.match(/^(\d+)\s*odds?$/i) || raw.match(/^(\d+)$/);
+  return match ? `${match[1]} Odds` : raw;
+}
+
+// Show more / Show less controls used under each collapsible list
+function ShowMoreControls({ total, visible, initial, step, onMore, onLess }) {
+  if (total <= initial) return null;
+
+  const remaining = total - visible;
+
+  return (
+    <div className="flex items-center justify-center gap-3 mt-5">
+      {remaining > 0 && (
+        <button
+          onClick={onMore}
+          className="flex items-center gap-1.5 bg-[#173B2A] text-[#3FE08C] text-xs font-mono uppercase tracking-widest px-4 py-2.5 rounded-sm border border-[#2A6B49] hover:bg-[#1FDB77] hover:text-[#08130D] transition-colors"
+        >
+          <ChevronDown size={14} />
+          Show more ({Math.min(step, remaining)} of {remaining} left)
+        </button>
+      )}
+
+      {visible > initial && (
+        <button
+          onClick={onLess}
+          className="flex items-center gap-1.5 text-[#7C8F85] text-xs font-mono uppercase tracking-widest px-4 py-2.5 rounded-sm border border-[#1B211C] hover:text-white hover:border-[#2A6B49] transition-colors"
+        >
+          <ChevronUp size={14} />
+          Show less
+        </button>
+      )}
+    </div>
+  );
 }
 
 export default function Predictions() {
@@ -46,6 +91,13 @@ export default function Predictions() {
   const results = codes.filter(
     (c) => c.result === "WON" || c.result === "LOST" || c.result === "VOID"
   );
+
+  // Collapsible list state
+  const [settledVisible, setSettledVisible] = useState(SETTLED_INITIAL);
+  const [resultsVisible, setResultsVisible] = useState(RESULTS_INITIAL);
+
+  const shownSettled = settledPicks.slice(0, settledVisible);
+  const shownResults = results.slice(0, resultsVisible);
 
   const today = new Date();
   const dayName = today
@@ -192,7 +244,7 @@ export default function Predictions() {
 
       {/* SETTLED PICKS */}
       {settledPicks.length > 0 && (
-        <>
+        <div className="mb-16">
           <div className="flex items-center gap-2 mb-6">
             <CheckCircle2 size={18} className="text-[#1FDB77]" />
             <p className="font-display text-2xl text-white tracking-wide">
@@ -203,8 +255,8 @@ export default function Predictions() {
             </span>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-16">
-            {settledPicks.map((p) => (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {shownSettled.map((p) => (
               <div key={p.id} className="flex flex-col gap-2">
                 <div className="flex justify-end">
                   <Badge result={getResult(p)} />
@@ -213,7 +265,16 @@ export default function Predictions() {
               </div>
             ))}
           </div>
-        </>
+
+          <ShowMoreControls
+            total={settledPicks.length}
+            visible={shownSettled.length}
+            initial={SETTLED_INITIAL}
+            step={SETTLED_STEP}
+            onMore={() => setSettledVisible((v) => v + SETTLED_STEP)}
+            onLess={() => setSettledVisible(SETTLED_INITIAL)}
+          />
+        </div>
       )}
 
       {/* RESULTS */}
@@ -222,26 +283,45 @@ export default function Predictions() {
         <p className="font-display text-2xl text-white tracking-wide">
           PREVIOUS RESULTS
         </p>
+        {results.length > 0 && (
+          <span className="ml-1 text-[10px] font-mono uppercase tracking-widest text-[#7C8F85]">
+            {results.length} total
+          </span>
+        )}
       </div>
 
-      <div className="border border-[#1B211C] rounded-sm divide-y divide-[#1B211C] mb-16 bg-[#0D120F]">
-        {results.map((r) => (
-          <div key={r.id} className="flex items-center justify-between px-5 py-4">
-            <div>
-              <p className="text-white text-sm font-medium">
-                {r.bookmaker} <span className="text-[#5C6E65] font-mono text-xs">({r.type === "5odds" ? "5 Odds" : "2 Odds"})</span>
-              </p>
-              <p className="text-xs text-[#5C6E65] font-mono">{r.code}</p>
+      <div className="mb-16">
+        <div className="border border-[#1B211C] rounded-sm divide-y divide-[#1B211C] bg-[#0D120F]">
+          {shownResults.map((r) => (
+            <div key={r.id} className="flex items-center justify-between px-5 py-4">
+              <div>
+                <p className="text-white text-sm font-medium">
+                  {r.bookmaker}{" "}
+                  <span className="text-[#5C6E65] font-mono text-xs">
+                    ({typeLabel(r.type)})
+                  </span>
+                </p>
+                <p className="text-xs text-[#5C6E65] font-mono">{r.code}</p>
+              </div>
+              <Badge result={r.result} />
             </div>
-            <Badge result={r.result} />
-          </div>
-        ))}
+          ))}
 
-        {results.length === 0 && (
-          <div className="px-5 py-10 text-center text-sm text-[#7C8F85]">
-            Results will appear here once codes are settled.
-          </div>
-        )}
+          {results.length === 0 && (
+            <div className="px-5 py-10 text-center text-sm text-[#7C8F85]">
+              Results will appear here once codes are settled.
+            </div>
+          )}
+        </div>
+
+        <ShowMoreControls
+          total={results.length}
+          visible={shownResults.length}
+          initial={RESULTS_INITIAL}
+          step={RESULTS_STEP}
+          onMore={() => setResultsVisible((v) => v + RESULTS_STEP)}
+          onLess={() => setResultsVisible(RESULTS_INITIAL)}
+        />
       </div>
 
       {/* PREMIUM TEASER */}
@@ -252,14 +332,16 @@ export default function Predictions() {
 
         <p className="text-[#93A69B] mb-6 max-w-md mx-auto">
           Premium launches soon at {formatNaira(CONFIG.PREMIUM_PRICE_NGN)}/month.
-          Until then, every pick above is free to view.
+          Drop your email or WhatsApp number and we'll tell you the moment it's live.
         </p>
+
+        <GetNotifiedForm source="predictions" />
 
         <button
           onClick={() => navigate("/premium")}
-          className="bg-[#1FDB77] text-[#08130D] font-semibold uppercase text-sm tracking-wide px-7 py-3.5 rounded-sm hover:bg-[#3FE68B] transition-colors"
+          className="mt-5 text-xs font-mono uppercase tracking-widest text-[#7C8F85] hover:text-[#3FE08C] transition-colors"
         >
-          Get Notified
+          See what Premium includes →
         </button>
       </div>
     </div>
