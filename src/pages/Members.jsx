@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bell, Check, Copy, CalendarDays, Crown, Layers, Zap } from "lucide-react";
+import { Bell, Check, Copy, CalendarDays, Crown, Layers, Zap, Target } from "lucide-react";
 
 import { supabase } from "../lib/AdminsupabaseClient";
 import { useAuth } from "../context/AuthContext";
 
 const TABS = [
+  { id: "two_odds", label: "Daily 2 Odds", icon: Target },
+  { id: "five_odds", label: "Weekend 5 Odds", icon: Zap },
   { id: "long_slip", label: "Long Slip", icon: Layers },
-  { id: "five_odds", label: "5 Odds", icon: Zap },
   { id: "compiled", label: "5-Day Compiled", icon: CalendarDays },
   { id: "notifications", label: "Notifications", icon: Bell },
 ];
@@ -94,7 +95,7 @@ function SlipCard({ slip }) {
 
 export default function Members() {
   const { user } = useAuth();
-  const [tab, setTab] = useState("long_slip");
+  const [tab, setTab] = useState("two_odds");
   const [slips, setSlips] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [lastSeen, setLastSeen] = useState(new Date(0));
@@ -165,8 +166,9 @@ export default function Members() {
       });
   }, [tab, unread, user?.id]);
 
-  const longSlips = slips.filter((s) => s.category === "long_slip");
+  const twoOdds = slips.filter((s) => s.category === "two_odds");
   const fiveOdds = slips.filter((s) => s.category === "five_odds");
+  const longSlips = slips.filter((s) => s.category === "long_slip");
 
   // Last 5 distinct days of compiled slips
   const compiledByDay = useMemo(() => {
@@ -188,6 +190,9 @@ export default function Members() {
       {text}
     </div>
   );
+
+  const renderSlips = (list, emptyText) =>
+    list.length ? list.map((s) => <SlipCard key={s.id} slip={s} />) : <Empty text={emptyText} />;
 
   return (
     <div className="max-w-3xl mx-auto px-5 py-10 sm:py-14">
@@ -242,11 +247,9 @@ export default function Members() {
         <p className="text-sm text-[#7C8F85]">Loading...</p>
       ) : (
         <div className="space-y-4">
-          {tab === "long_slip" &&
-            (longSlips.length ? longSlips.map((s) => <SlipCard key={s.id} slip={s} />) : <Empty text="No long slip yet. Check back soon." />)}
-
-          {tab === "five_odds" &&
-            (fiveOdds.length ? fiveOdds.map((s) => <SlipCard key={s.id} slip={s} />) : <Empty text="No 5 odds slip yet. Check back soon." />)}
+          {tab === "two_odds" && renderSlips(twoOdds, "No 2 odds slip yet. Check back soon.")}
+          {tab === "five_odds" && renderSlips(fiveOdds, "No 5 odds slip yet. Check back soon.")}
+          {tab === "long_slip" && renderSlips(longSlips, "No long slip yet. Check back soon.")}
 
           {tab === "compiled" &&
             (compiledByDay.length ? (

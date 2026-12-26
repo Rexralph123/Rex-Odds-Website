@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 
 import { useAuth } from "../admin/AdminAuthContext.jsx";
@@ -68,6 +68,7 @@ export default function AdminDashboard() {
   const [codeForm, setCodeForm] = useState(null);
   const [savingCode, setSavingCode] = useState(false);
   const [codeError, setCodeError] = useState("");
+  const [showAllCodes, setShowAllCodes] = useState(false);
 
   // Subscribers (real data from Supabase profiles)
   const [subs, setSubs] = useState([]);
@@ -317,6 +318,12 @@ export default function AdminDashboard() {
             {label}
           </button>
         ))}
+        <Link
+          to="/admin/subscriptions"
+          className="px-4 py-2.5 text-sm uppercase tracking-wide border-b-2 border-transparent text-[#7C8F85] hover:text-white whitespace-nowrap"
+        >
+          Subscriptions →
+        </Link>
       </div>
 
       {/* ---------- PREDICTIONS TAB ---------- */}
@@ -485,7 +492,7 @@ export default function AdminDashboard() {
               <div className="px-5 py-10 text-center text-sm text-[#7C8F85]">No booking codes yet. Add one above.</div>
             )}
 
-            {codes.map((c) => (
+            {(showAllCodes ? codes : codes.slice(0, 10)).map((c) => (
               <div key={c.id} className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between px-5 py-4">
                 <div>
                   <p className="text-white text-sm font-medium">
@@ -514,6 +521,16 @@ export default function AdminDashboard() {
               </div>
             ))}
           </div>
+
+          {codes.length > 10 && (
+            <button
+              type="button"
+              onClick={() => setShowAllCodes(!showAllCodes)}
+              className="mt-3 w-full border border-[#2E3A34] rounded-sm py-2.5 text-xs uppercase tracking-wide text-[#C7D2CC] hover:border-[#1FDB77]"
+            >
+              {showAllCodes ? "See less" : `See more (${codes.length - 10})`}
+            </button>
+          )}
         </>
       )}
 

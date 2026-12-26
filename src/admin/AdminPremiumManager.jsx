@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/AdminsupabaseClient";
 
 const CATEGORIES = [
+  { id: "two_odds", label: "Daily 2 Odds" },
+  { id: "five_odds", label: "Weekend 5 Odds" },
   { id: "long_slip", label: "Long Slip" },
-  { id: "five_odds", label: "5 Odds" },
   { id: "compiled", label: "5-Day Compiled (one per day)" },
 ];
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date().toLocaleDateString("en-CA"); // local date, YYYY-MM-DD
 
 function parseMatches(text) {
   return text
@@ -33,7 +34,7 @@ export default function AdminPremiumManager() {
   const [busy, setBusy] = useState(false);
 
   const [slip, setSlip] = useState({
-    category: "long_slip",
+    category: "two_odds",
     title: "",
     booking_code: "",
     total_odds: "",
@@ -138,7 +139,7 @@ export default function AdminPremiumManager() {
           </div>
           <div>
             <label className={label}>Title</label>
-            <input className={input} value={slip.title} onChange={(e) => setSlip({ ...slip, title: e.target.value })} placeholder="Saturday Long Slip" required />
+            <input className={input} value={slip.title} onChange={(e) => setSlip({ ...slip, title: e.target.value })} placeholder="Daily 2 Odds" required />
           </div>
           <div>
             <label className={label}>Booking code</label>
@@ -188,7 +189,9 @@ export default function AdminPremiumManager() {
             <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 border border-[#1B211C] rounded-sm px-4 py-3">
               <div>
                 <p className="text-white text-sm">{s.title}</p>
-                <p className="text-xs text-[#5C6E65]">{s.category} · {s.slip_date}</p>
+                <p className="text-xs text-[#5C6E65]">
+                  {CATEGORIES.find((c) => c.id === s.category)?.label || s.category} · {s.slip_date}
+                </p>
               </div>
               <div className="flex items-center gap-2">
                 <select className="bg-[#121713] border border-[#2E3A34] text-white text-xs rounded-sm px-2 py-1.5" value={s.status} onChange={(e) => setStatus(s.id, e.target.value)}>
