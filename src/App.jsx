@@ -1,10 +1,5 @@
 import "./App.css";
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-  Navigate,
-} from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import { AuthProvider } from "./context/AuthContext";
 import { PredictionProvider } from "./context/PredictionContext";
@@ -16,7 +11,9 @@ import Footer from "./components/Footer";
 import RequireSubscriber from "./components/RequireSubscriber";
 import AgeGate from "./components/AgeGate";
 import PremiumWelcome from "./components/PremiumWelcome";
-import MemberAlert from "./components/MemberAlert";
+import PaymentPopup from "./components/PaymentPopup";
+import SupportChat from "./components/SupportChat";
+import AnnouncementBanner from "./components/AnnouncementBanner";
 
 import Home from "./pages/Home.jsx";
 import Predictions from "./pages/Predictions";
@@ -44,7 +41,6 @@ export default function App() {
           <AdminAuthProvider>
             <BrowserRouter>
               <div className="min-h-screen bg-[#0A0D0B] text-[#E9F0EC] font-sans">
-
                 {/* 18+ confirmation — shows once per browser */}
                 <AgeGate />
 
@@ -56,48 +52,26 @@ export default function App() {
                 {/* One-time welcome after a subscription is approved */}
                 <PremiumWelcome />
 
-                {/* Alerts subscribers when a new slip is posted */}
-                <MemberAlert />
+                {/* Tells a user their payment was approved or rejected */}
+                <PaymentPopup />
+
+                {/* Floating customer support chat for logged-in users */}
+                <SupportChat />
+
+                {/* Admin announcements at the top of every page */}
+                <AnnouncementBanner />
 
                 <Routes>
                   <Route path="/" element={<Home />} />
+                  <Route path="/predictions" element={<Predictions />} />
+                  <Route path="/premium" element={<Premium />} />
+                  <Route path="/login" element={<AuthPage mode="login" />} />
+                  <Route path="/register" element={<AuthPage mode="register" />} />
+                  <Route path="/account" element={<Account />} />
+                  <Route path="/set-password" element={<SetPassword />} />
+                  <Route path="/responsible-gambling" element={<ResponsibleGambling />} />
 
-                  <Route
-                    path="/predictions"
-                    element={<Predictions />}
-                  />
-
-                  <Route
-                    path="/premium"
-                    element={<Premium />}
-                  />
-
-                  <Route
-                    path="/login"
-                    element={<AuthPage mode="login" />}
-                  />
-
-                  <Route
-                    path="/register"
-                    element={<AuthPage mode="register" />}
-                  />
-
-                  <Route
-                    path="/account"
-                    element={<Account />}
-                  />
-
-                  <Route
-                    path="/set-password"
-                    element={<SetPassword />}
-                  />
-
-                  <Route
-                    path="/responsible-gambling"
-                    element={<ResponsibleGambling />}
-                  />
-
-                  {/* Subscribers only: slips + notifications */}
+                  {/* Subscribers only: slips */}
                   <Route
                     path="/members"
                     element={
@@ -116,7 +90,7 @@ export default function App() {
                     }
                   />
 
-                  {/* Admin: post slips and send notifications */}
+                  {/* Admin: post slips */}
                   <Route
                     path="/admin/premium"
                     element={
@@ -136,17 +110,13 @@ export default function App() {
                     }
                   />
 
-                  <Route
-                    path={ADMIN_LOGIN_PATH}
-                    element={<AdminLogin />}
-                  />
+                  <Route path={ADMIN_LOGIN_PATH} element={<AdminLogin />} />
 
                   {/* Unknown URLs go home */}
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
 
                 <Footer />
-
               </div>
             </BrowserRouter>
           </AdminAuthProvider>

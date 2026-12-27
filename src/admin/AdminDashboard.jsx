@@ -304,8 +304,8 @@ export default function AdminDashboard() {
     ["codes", "Booking Codes"],
     ["vip", "VIP Content"],
     ["subscribers", "Subscribers"],
-    ["alerts", "Bell Alerts"],
-    ["support", "Support"],
+    ["alerts", "Announcements"],
+    ["support", "Customer Support"],
     ["tweets", "Tweets"],
   ];
 

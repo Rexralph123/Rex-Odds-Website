@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bell, Check, Copy, CalendarDays, Crown, Layers, Zap, Target } from "lucide-react";
+import { Check, Copy, CalendarDays, Crown, Layers, Zap, Target } from "lucide-react";
 
 import { supabase } from "../lib/AdminsupabaseClient";
 import { useAuth } from "../context/AuthContext";
@@ -9,7 +9,6 @@ const TABS = [
   { id: "five_odds", label: "Weekend 5 Odds", icon: Zap },
   { id: "long_slip", label: "Long Slip", icon: Layers },
   { id: "compiled", label: "5-Day Compiled", icon: CalendarDays },
-  { id: "notifications", label: "Notifications", icon: Bell },
 ];
 
 const STATUS_STYLE = {
@@ -20,9 +19,6 @@ const STATUS_STYLE = {
 
 const fmtDate = (d) =>
   new Date(d).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
-
-const fmtDateTime = (d) =>
-  new Date(d).toLocaleString("en-NG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 function SlipCard({ slip }) {
   const [copied, setCopied] = useState(false);
@@ -97,31 +93,22 @@ export default function Members() {
   const { user } = useAuth();
   const [tab, setTab] = useState("two_odds");
   const [slips, setSlips] = useState([]);
-  const [notifications, setNotifications] = useState([]);
-  const [lastSeen, setLastSeen] = useState(new Date(0));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     if (!user?.id) return;
     try {
-      const [s, n, st] = await Promise.all([
-        supabase
-          .from("premium_slips")
-          .select("*")
-          .order("slip_date", { ascending: false })
-          .order("created_at", { ascending: false })
-          .limit(200),
-        supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(50),
-        supabase.from("user_notification_state").select("last_seen").eq("user_id", user.id).maybeSingle(),
-      ]);
+      const { data, error: slipError } = await supabase
+        .from("premium_slips")
+        .select("*")
+        .order("slip_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(200);
 
-      if (s.error) throw s.error;
-      if (n.error) throw n.error;
+      if (slipError) throw slipError;
 
-      setSlips(s.data || []);
-      setNotifications(n.data || []);
-      setLastSeen(st.data?.last_seen ? new Date(st.data.last_seen) : new Date(0));
+      setSlips(data || []);
       setError("");
     } catch (err) {
       console.error("Members load error:", err?.message || err);
@@ -140,31 +127,12 @@ export default function Members() {
     const channel = supabase
       .channel("members-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "premium_slips" }, () => load())
-      .on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, () => load())
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
   }, [load]);
-
-  const unread = useMemo(
-    () => notifications.filter((n) => new Date(n.created_at) > lastSeen).length,
-    [notifications, lastSeen]
-  );
-
-  // Opening the notifications tab marks everything as read
-  useEffect(() => {
-    if (tab !== "notifications" || unread === 0 || !user?.id) return;
-    const now = new Date();
-    supabase
-      .from("user_notification_state")
-      .upsert({ user_id: user.id, last_seen: now.toISOString() })
-      .then(({ error: upErr }) => {
-        if (upErr) console.error("Mark read error:", upErr.message);
-        else setLastSeen(now);
-      });
-  }, [tab, unread, user?.id]);
 
   const twoOdds = slips.filter((s) => s.category === "two_odds");
   const fiveOdds = slips.filter((s) => s.category === "five_odds");
@@ -222,7 +190,7 @@ export default function Members() {
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`relative flex items-center gap-2 whitespace-nowrap border rounded-sm px-4 py-2 text-xs uppercase tracking-widest transition-colors ${
+            className={`flex items-center gap-2 whitespace-nowrap border rounded-sm px-4 py-2 text-xs uppercase tracking-widest transition-colors ${
               tab === id
                 ? "bg-[#1FDB77] text-[#08130D] border-[#1FDB77] font-semibold"
                 : "border-[#2E3A34] text-[#7C8F85] hover:text-white"
@@ -230,11 +198,6 @@ export default function Members() {
           >
             <Icon size={14} />
             {label}
-            {id === "notifications" && unread > 0 && (
-              <span className="ml-1 bg-red-500 text-white text-[10px] rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1">
-                {unread}
-              </span>
-            )}
           </button>
         ))}
       </div>
@@ -265,21 +228,6 @@ export default function Members() {
               ))
             ) : (
               <Empty text="No compiled slips yet. Check back soon." />
-            ))}
-
-          {tab === "notifications" &&
-            (notifications.length ? (
-              notifications.map((n) => (
-                <div key={n.id} className="border border-[#1B211C] bg-[#0D120F] rounded-sm p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="text-white font-semibold">{n.title}</p>
-                    <span className="text-[11px] text-[#5C6E65] whitespace-nowrap">{fmtDateTime(n.created_at)}</span>
-                  </div>
-                  <p className="text-sm text-[#7C8F85] mt-2 whitespace-pre-line">{n.message}</p>
-                </div>
-              ))
-            ) : (
-              <Empty text="No notifications yet." />
             ))}
         </div>
       )}

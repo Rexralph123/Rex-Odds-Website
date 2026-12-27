@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/AdminsupabaseClient";
 
-export default function ChatThread({ userId, messages, asAdmin, onSent }) {
+export default function ChatThread({ userId, messages, asAdmin, onSent, onDelete }) {
   const [text, setText] = useState("");
+  const [canReply, setCanReply] = useState(true);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const listRef = useRef(null);
@@ -15,8 +16,9 @@ export default function ChatThread({ userId, messages, asAdmin, onSent }) {
     e.preventDefault();
     if (!text.trim() || sending) return;
     setSending(true);
-    const { error } = await supabase.from("support_messages")
-      .insert({ user_id: userId, from_admin: asAdmin, body: text.trim() });
+    const row = { user_id: userId, from_admin: asAdmin, body: text.trim() };
+    if (asAdmin) row.can_reply = canReply;
+    const { error } = await supabase.from("support_messages").insert(row);
     setSending(false);
     if (error) return setError(`Not sent: ${error.message}`);
     setText("");
@@ -35,11 +37,21 @@ export default function ChatThread({ userId, messages, asAdmin, onSent }) {
             </p>
             <p className="text-[11px] text-slate-500">
               {new Date(m.created_at).toLocaleString("en-NG", { dateStyle: "short", timeStyle: "short" })}
+              {asAdmin && m.from_admin && m.can_reply === false && " (information only)"}
+              {onDelete && (
+                <button type="button" onClick={() => onDelete(m.id)} className="ml-2 text-red-400">Delete</button>
+              )}
             </p>
           </div>
         ))}
       </div>
       {error && <p className="px-3 text-xs text-red-400">{error}</p>}
+      {asAdmin && (
+        <label className="flex items-center gap-2 px-3 pt-2 text-xs text-slate-300">
+          <input type="checkbox" checked={canReply} onChange={(e) => setCanReply(e.target.checked)} />
+          Allow reply from the notification
+        </label>
+      )}
       <form onSubmit={send} className="flex gap-2 p-3 border-t border-white/10">
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder="Type a message"
           className="flex-1 min-w-0 rounded-md bg-slate-800 border border-white/15 px-3 py-2 text-base sm:text-sm" />

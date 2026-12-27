@@ -10,6 +10,7 @@ export default function AdminSupport() {
   const [selected, setSelected] = useState(null);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
 
   const load = useCallback(async () => {
     const [u, m] = await Promise.all([
@@ -25,10 +26,18 @@ export default function AdminSupport() {
   useEffect(() => {
     load();
     const channel = supabase.channel("support-admin")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_messages" }, load)
+      .on("postgres_changes", { event: "*", schema: "public", table: "support_messages" }, load)
       .subscribe();
     return () => supabase.removeChannel(channel);
   }, [load]);
+
+  // column is "id" for one message, or "user_id" for a whole chat
+  async function remove(column, value, question) {
+    if (!window.confirm(question)) return;
+    const { data, error } = await supabase.from("support_messages").delete().eq(column, value).select("id");
+    setDeleteError(error?.message || (data?.length ? "" : "Delete was blocked. Run the admin delete policy SQL."));
+    load();
+  }
 
   const thread = messages.filter((m) => m.user_id === selected?.id);
   const unreadFor = (id) => messages.filter((m) => m.user_id === id && !m.from_admin && !m.read_at).length;
@@ -46,13 +55,13 @@ export default function AdminSupport() {
 
   return (
     <div className="grid md:grid-cols-[280px_1fr] gap-4 text-white">
-      {error && <p className="md:col-span-2 text-sm text-red-400">{error}</p>}
+      {(error || deleteError) && <p className="md:col-span-2 text-sm text-red-400">{error || deleteError}</p>}
       <div className="border border-white/10 rounded-md">
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search users"
           className="w-full bg-slate-800 px-3 py-2 text-sm" />
         <div className="max-h-96 overflow-y-auto">
           {list.map((u) => (
-            <button key={u.id} onClick={() => setSelected(u)}
+            <button key={u.id} onClick={() => { setSelected(u); setDeleteError(""); }}
               className={`w-full text-left px-3 py-2 border-b border-white/5 ${selected?.id === u.id ? "bg-white/10" : ""}`}>
               <span className="block text-sm">
                 {u.full_name || "No name"}
@@ -72,8 +81,15 @@ export default function AdminSupport() {
             <p className="text-slate-400">
               Premium: {new Date(selected.premium_until) > new Date() ? `active until ${date(selected.premium_until)}` : "not active"}
             </p>
+            {thread.length > 0 && (
+              <button type="button" className="mt-2 text-red-400"
+                onClick={() => remove("user_id", selected.id, "Delete this whole chat? This cannot be undone.")}>
+                Delete whole chat
+              </button>
+            )}
           </div>
-          <ChatThread key={selected.id} userId={selected.id} messages={thread} asAdmin onSent={load} />
+          <ChatThread key={selected.id} userId={selected.id} messages={thread} asAdmin onSent={load}
+            onDelete={(id) => remove("id", id, "Delete this message?")} />
         </div>
       ) : (
         <p className="text-sm text-slate-400">Choose a user to see their profile and messages.</p>
