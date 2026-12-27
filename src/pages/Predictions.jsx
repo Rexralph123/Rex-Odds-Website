@@ -36,6 +36,20 @@ function getResult(p) {
   return "";
 }
 
+// Monday 00:00 of the current week
+function startOfWeek() {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d;
+}
+
+// True if the pick was posted this week. Picks with no date stay visible.
+function isThisWeek(p) {
+  const posted = p?.created_at ?? p?.createdAt ?? p?.posted_at;
+  return !posted || new Date(posted) >= startOfWeek();
+}
+
 // "16odds" / "5 odds" / "2" -> "16 Odds" / "5 Odds" / "2 Odds"; anything else shown as-is
 function typeLabel(type) {
   const raw = String(type ?? "").trim();
@@ -82,9 +96,9 @@ export default function Predictions() {
   const predictions = Array.isArray(contextPredictions) ? contextPredictions : [];
   const codes = Array.isArray(contextCodes) ? contextCodes : [];
 
-  // Split single-game picks: still pending vs already settled
+  // Split single-game picks: still pending vs settled this week
   const pendingPicks = predictions.filter((p) => getResult(p) === "");
-  const settledPicks = predictions.filter((p) => getResult(p) !== "");
+  const settledPicks = predictions.filter((p) => getResult(p) !== "" && isThisWeek(p));
 
   // Stats + results now come from booking codes, since that's the table
   // actually being kept up to date via the admin dashboard.
@@ -242,13 +256,13 @@ export default function Predictions() {
         )}
       </div>
 
-      {/* SETTLED PICKS */}
+      {/* SETTLED PICKS (this week only) */}
       {settledPicks.length > 0 && (
         <div className="mb-16">
           <div className="flex items-center gap-2 mb-6">
             <CheckCircle2 size={18} className="text-[#1FDB77]" />
             <p className="font-display text-2xl text-white tracking-wide">
-              SETTLED PICKS
+              SETTLED THIS WEEK
             </p>
             <span className="ml-1 text-[10px] font-mono uppercase tracking-widest text-[#7C8F85]">
               {settledPicks.length} settled

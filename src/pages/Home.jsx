@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Target, Trophy, BarChart3, Clock, PieChart, Bell, Check } from "lucide-react";
+import { Target, Trophy, BarChart3, Clock, PieChart, Bell, Check, UserPlus, Wallet, Crown } from "lucide-react";
 
 import BookingCodesCard from "../components/BookingCodesCard";
 import { useBookingCodes } from "../context/BookingCodeContext";
@@ -8,6 +8,8 @@ import { usePredictions } from "../context/PredictionContext";
 import { CONFIG } from "../config";
 import { formatNaira } from "../utils/formatNaira";
 import { computeSlipStats, computeAvgOdds } from "../utils/computeStats";
+import PremiumRecord from "../components/PremiumRecordCard";
+import FollowUs from "../components/FollowUs";
 
 export default function Home() {
   const navigate = useNavigate();
@@ -89,22 +91,35 @@ export default function Home() {
       </section>
 
       {/* HOW IT WORKS */}
-      <section className="border-t border-[#1B211C] bg-[#0D120F]">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
-          <p className="font-display text-3xl text-white tracking-wide mb-12">HOW IT WORKS</p>
-          <div className="grid sm:grid-cols-3 gap-8">
+      <section className="border-t border-[#1B211C] bg-[#0D120F] overflow-hidden">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20 text-center">
+          <p className="font-display text-3xl sm:text-4xl text-white tracking-wide mb-2">HOW IT WORKS</p>
+          <p className="text-sm text-[#93A69B] mb-12">Three quick steps to the VIP Room.</p>
+
+          <div className="relative grid sm:grid-cols-3 gap-10 sm:gap-6">
+            {/* Line joining the steps on wider screens */}
+            <div className="hidden sm:block absolute top-8 left-[16%] right-[16%] h-0.5 bg-gradient-to-r from-[#1FDB77] via-[#3FE68B] to-[#E8C15A] animate-pulse motion-reduce:animate-none" />
             {[
-              ["01", "Create Your Account", "Sign up in under a minute with just your email."],
-              ["02", "Subscribe", "Unlock full access for " + formatNaira(CONFIG.PREMIUM_PRICE_NGN) + "/month via Paystack."],
-              ["03", "Access Premium Predictions", "See every premium selection, updated daily before 10am."],
-            ].map(([n, t, d]) => (
-              <div key={n}>
-                <p className="font-mono text-[#1FDB77] text-sm mb-3">{n}</p>
-                <p className="font-display text-xl text-white tracking-wide mb-2">{t}</p>
-                <p className="text-sm text-[#7C8F85] leading-relaxed">{d}</p>
+              [UserPlus, "Create your account", "Sign up in under a minute with your email or Google."],
+              [Wallet, "Subscribe", "Transfer " + formatNaira(CONFIG.PREMIUM_PRICE_NGN) + " to our bank account and upload your receipt."],
+              [Crown, "Enter the VIP Room", "Once approved, get 30 days of Daily 2 Odds and Weekend 5 Odds."],
+            ].map(([Icon, title, text], i) => (
+              <div key={title} className="group relative flex flex-col items-center">
+                <div className="relative mb-5 flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#1FDB77] bg-[#0A0D0B] text-[#1FDB77] shadow-[0_0_24px_#1FDB7744] transition duration-300 group-hover:scale-110 group-hover:bg-[#1FDB77] group-hover:text-[#08130D] motion-reduce:transform-none">
+                  <Icon size={26} />
+                  <span className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#E8C15A] text-xs font-bold text-[#171305]">
+                    {i + 1}
+                  </span>
+                </div>
+                <p className="font-display text-xl text-white tracking-wide mb-2">{title}</p>
+                <p className="max-w-[260px] text-sm text-[#93A69B] leading-relaxed">{text}</p>
               </div>
             ))}
           </div>
+
+          <button onClick={() => navigate("/premium")} className="mt-12 bg-[#1FDB77] text-[#08130D] font-semibold uppercase text-sm tracking-wide px-8 py-3.5 rounded-sm hover:bg-[#3FE68B] transition-colors">
+            Get Premium
+          </button>
         </div>
       </section>
 
@@ -113,8 +128,8 @@ export default function Home() {
         <p className="font-display text-3xl text-white tracking-wide mb-10">WHY PREMIUM?</p>
         <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-5">
           {[
-            "Daily selections", "Verified booking codes", "Match analysis",
-            "Daily updates", "Prediction history", "Simple and transparent approach",
+            "Daily 2 Odds", "Weekend 5 Odds", "Verified booking codes",
+            "Match analysis", "Prediction history", "Simple and transparent approach",
           ].map((f) => (
             <div key={f} className="flex items-center gap-3 border border-[#1B211C] rounded-sm px-4 py-4 bg-[#0D120F]">
               <Check size={16} className="text-[#1FDB77] shrink-0" />
@@ -139,6 +154,11 @@ export default function Home() {
               </div>
             ))}
           </div>
+
+          {/* Premium members' results */}
+          <div className="mt-10">
+            <PremiumRecord />
+          </div>
         </div>
       </section>
 
@@ -150,6 +170,9 @@ export default function Home() {
           Get Premium
         </button>
       </section>
+
+      {/* FOLLOW US */}
+      <FollowUs />
     </>
   );
 }

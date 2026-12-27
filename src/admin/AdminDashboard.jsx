@@ -8,6 +8,9 @@ import { useBookingCodes } from "../context/BookingCodeContext";
 import { supabase } from "../lib/AdminsupabaseClient";
 import AdminPremiumManager from "./AdminPremiumManager";
 import AdminStats from "./AdminStats";
+import AdminSupport from "./AdminSupport";
+import AdminTweets from "./AdminTweets";
+import AdminNotifications from "./Admin Components/AdminNotifications";
 
 const fmtDate = (d) =>
   new Date(d).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
@@ -301,6 +304,9 @@ export default function AdminDashboard() {
     ["codes", "Booking Codes"],
     ["vip", "VIP Content"],
     ["subscribers", "Subscribers"],
+    ["alerts", "Bell Alerts"],
+    ["support", "Support"],
+    ["tweets", "Tweets"],
   ];
 
   return (
@@ -536,6 +542,13 @@ export default function AdminDashboard() {
 
       {/* ---------- VIP CONTENT TAB (slips + notifications) ---------- */}
       {tab === "vip" && <AdminPremiumManager />}
+
+      {/* ---------- BELL ALERTS TAB ---------- */}
+      {tab === "alerts" && <AdminNotifications />}
+
+      {tab === "support" && <AdminSupport />}
+
+      {tab === "tweets" && <AdminTweets />}
 
       {/* ---------- SUBSCRIBERS TAB ---------- */}
       {tab === "subscribers" && (
